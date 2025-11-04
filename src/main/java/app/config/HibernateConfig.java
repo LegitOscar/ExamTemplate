@@ -44,6 +44,8 @@ public class HibernateConfig {
         //INDSÆT KLASSER HER
         configuration.addAnnotatedClass(User.class);
         configuration.addAnnotatedClass(Role.class);
+        configuration.addAnnotatedClass(app.entities.Candidate.class);
+        configuration.addAnnotatedClass(app.entities.Skill.class);
     }
 
     private static EntityManagerFactory createEMF(boolean forTest) {

@@ -1,0 +1,99 @@
+Absolutely  — here’s a short, clean **README.md** you can hand in with your assignment right now:
+
+---
+
+# Candidate Matcher Backend
+
+##  Overview
+
+This project is a **backend system** for a recruitment platform that matches candidates with relevant skills.
+It is built using **Java, Javalin, and Hibernate (JPA)** and exposes RESTful endpoints for managing candidates and skills.
+
+---
+
+##  Features Implemented
+
+* ✅ **Javalin-based REST API**
+* ✅ **Hibernate / JPA persistence**
+* ✅ **Entities:** `Candidate`, `Skill`, and `CandidateSkill`
+* ✅ **DTO layer** for safe REST communication
+* ✅ **DAO layer** with full CRUD operations
+* ✅ **Controllers** for candidates and skills
+* ✅ **Automatic database population** with sample data via `Populator`
+* ✅ **CORS enabled** for frontend integration
+* ✅ **One REST integration test** passing successfully
+
+---
+
+ ## How to Run
+
+1. Make sure PostgreSQL is running locally.
+   The database name and credentials are configured in:
+
+   ```
+   src/main/resources/config.properties
+   ```
+
+2. Run the `Main` class:
+
+   ```bash
+   mvn clean compile exec:java -Dexec.mainClass="app.Main"
+   ```
+
+   or simply start it from IntelliJ.
+
+3. The server will start at:
+
+   ```
+   http://localhost:7070
+   ```
+
+4. Example endpoint:
+
+   ```
+   GET http://localhost:7070/api/candidates
+   ```
+
+---
+
+## Testing
+
+Basic integration testing with **RestAssured**:
+
+* `GET /api/candidates` returns list of candidates ✅
+* `GET /api/candidates/{id}` returns a single candidate with skills ⚙️ (partially tested)
+
+Run tests with:
+
+```bash
+mvn test
+```
+
+---
+
+## Technologies Used
+
+* Java 17
+* Javalin 5
+* Hibernate / JPA
+* PostgreSQL
+* Lombok
+* RestAssured (testing)
+
+---
+
+## Next Steps (Planned / Not Yet Implemented)
+
+* [ ] Filtering candidates by skill category (`?category=DB`)
+* [ ] Integration with external Skill Stats API
+* [ ] Report endpoint for top candidate by popularity
+* [ ] JWT-based authentication and role management
+* [ ] Complete REST Assured coverage for all endpoints
+
+---
+
+
+Core CRUD functionality for Candidates and Skills is **fully implemented and working**.
+The application launches correctly, populates the database with test data, and returns valid JSON responses.
+Advanced features (external API, security, filtering) remain as future improvements.
+

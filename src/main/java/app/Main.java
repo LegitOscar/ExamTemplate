@@ -17,6 +17,7 @@ import jakarta.persistence.EntityManagerFactory;
 public class Main {
 
     public static void main(String[] args) {
+        // Populate dev data
         Populator.populate();
         new Main().startServer(7070);
     }
@@ -30,7 +31,7 @@ public class Main {
             config.jsonMapper(new JavalinJackson(utils.getObjectMapper()));
         });
 
-        // exception handling
+        // Global exception handling
         app.exception(ApiException.class, (e, ctx) -> handleApiException(ctx, e));
         app.exception(ValidationException.class, (e, ctx) -> ctx.status(400).json(e.getErrors()));
         app.exception(Exception.class, (e, ctx) -> {
@@ -38,17 +39,20 @@ public class Main {
             ctx.status(500).json("{\"message\": \"Internal server error\"}");
         });
 
-        // routes
+        // ROUTES
         app.routes(() -> {
+            // Auth routes at root
+            ApiBuilder.path("", AuthRoutes.register());
+
+            // Candidate + Skill routes under /api
             ApiBuilder.path("api", () -> {
                 CandidateRoutes.register();
                 SkillRoutes.register();
             });
-            ApiBuilder.path("", AuthRoutes.register());
         });
 
         app.start(port);
-        System.out.println(" Server running on http://localhost:" + port);
+        System.out.println("✅ Server running on http://localhost:" + port);
     }
 
     private void handleApiException(Context ctx, ApiException e) {

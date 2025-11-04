@@ -1,14 +1,14 @@
-###  Base URL
-@url = http://localhost:7070/api
+### Base URL (root, not /api)
+@url = http://localhost:7070
 
-###  Test server is running
+### Test server is running
 GET {{url}}/auth/test
 
-###  Populate the database (only for dev use)
+### Populate the database (only for dev use)
 GET {{url}}/populate/populateDatabase
 Accept: application/json
 
-###  Register a new user (default USER role)
+### Register a new user (default USER role)
 POST {{url}}/auth/register
 Content-Type: application/json
 
@@ -17,7 +17,7 @@ Content-Type: application/json
   "password": "test123"
 }
 
-###  Login and retrieve JWT token
+### Login and retrieve JWT token
 POST {{url}}/auth/login
 Content-Type: application/json
 
@@ -55,17 +55,17 @@ Authorization: Bearer {{jwt_token}}
 ### ================================
 
 ### Get all candidates
-GET {{url}}/candidates
+GET {{url}}/api/candidates
 Accept: application/json
 Authorization: Bearer {{jwt_token}}
 
 ### Get candidate by ID
-GET {{url}}/candidates/1
+GET {{url}}/api/candidates/1
 Accept: application/json
 Authorization: Bearer {{jwt_token}}
 
 ### Create a candidate
-POST {{url}}/candidates
+POST {{url}}/api/candidates
 Content-Type: application/json
 Authorization: Bearer {{jwt_token}}
 
@@ -78,7 +78,7 @@ Authorization: Bearer {{jwt_token}}
 }
 
 ### Update a candidate
-PUT {{url}}/candidates/1
+PUT {{url}}/api/candidates/1
 Content-Type: application/json
 Authorization: Bearer {{jwt_token}}
 
@@ -91,7 +91,7 @@ Authorization: Bearer {{jwt_token}}
 }
 
 ### Delete a candidate
-DELETE {{url}}/candidates/1
+DELETE {{url}}/api/candidates/1
 Authorization: Bearer {{jwt_token}}
 
 ### ================================
@@ -99,17 +99,17 @@ Authorization: Bearer {{jwt_token}}
 ### ================================
 
 ### Get all skills
-GET {{url}}/skills
+GET {{url}}/api/skills
 Accept: application/json
 Authorization: Bearer {{jwt_token}}
 
 ### Get a skill by ID
-GET {{url}}/skills/1
+GET {{url}}/api/skills/1
 Accept: application/json
 Authorization: Bearer {{jwt_token}}
 
 ### Create a new skill
-POST {{url}}/skills
+POST {{url}}/api/skills
 Content-Type: application/json
 Authorization: Bearer {{jwt_token}}
 
@@ -119,7 +119,7 @@ Authorization: Bearer {{jwt_token}}
 }
 
 ### Update a skill
-PUT {{url}}/skills/1
+PUT {{url}}/api/skills/1
 Content-Type: application/json
 Authorization: Bearer {{jwt_token}}
 
@@ -129,5 +129,5 @@ Authorization: Bearer {{jwt_token}}
 }
 
 ### Delete a skill
-DELETE {{url}}/skills/2
+DELETE {{url}}/api/skills/2
 Authorization: Bearer {{jwt_token}}

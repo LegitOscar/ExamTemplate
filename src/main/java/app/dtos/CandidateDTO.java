@@ -34,14 +34,14 @@ public class CandidateDTO {
     }
 
     public Candidate toEntity(Set<Skill> skillEntities) {
-        Candidate candidate = new Candidate();
-        candidate.setId(this.id);
-        candidate.setFullName(this.fullName);
-        candidate.setEmail(this.email);
-        candidate.setPhone(this.phone);
-        candidate.setLocation(this.location);
-        candidate.setSkills(skillEntities);
-        return candidate;
+        return Candidate.builder()
+                .id(id)
+                .fullName(fullName)
+                .email(email)
+                .phone(phone)
+                .location(location)
+                .skills(skillEntities)
+                .build();
     }
 }
 

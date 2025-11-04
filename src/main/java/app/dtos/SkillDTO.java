@@ -1,7 +1,10 @@
-package app.dto;
+package app.dtos;
 
+import app.entities.Candidate;
 import app.entities.Skill;
 import lombok.*;
+
+import java.util.Set;
 
 @Getter
 @Setter
@@ -24,13 +27,13 @@ public class SkillDTO {
     }
 
     public Skill toEntity() {
-        Skill skill = new Skill();
-        skill.setId(this.id);
-        skill.setName(this.name);
-        skill.setDescription(this.description);
-        skill.setMarketDemandIndex(this.marketDemandIndex);
-        skill.setAverageSalary(this.averageSalary);
-        return skill;
+        return Skill.builder()
+                .id(id)
+                .name(name)
+                .description(description)
+                .marketDemandIndex(marketDemandIndex)
+                .averageSalary(averageSalary)
+                .build();
     }
 }
 

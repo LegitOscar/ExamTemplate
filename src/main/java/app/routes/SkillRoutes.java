@@ -10,10 +10,9 @@ public class SkillRoutes {
         ApiBuilder.path("skills", () -> {
             ApiBuilder.get(controller::getAll);
             ApiBuilder.post(controller::create);
-            ApiBuilder.get(":id", controller::getById);
-            ApiBuilder.put(":id", controller::update);
-            ApiBuilder.delete(":id", controller::delete);
+            ApiBuilder.get("{id}", controller::getById);      // ✅ updated
+            ApiBuilder.put("{id}", controller::update);        // ✅ updated
+            ApiBuilder.delete("{id}", controller::delete);     // ✅ updated
         });
     }
 }
-

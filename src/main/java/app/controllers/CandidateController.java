@@ -5,8 +5,9 @@ import app.daos.SkillDAO;
 import app.dtos.CandidateDTO;
 import app.entities.Candidate;
 import app.entities.Skill;
+import app.exceptions.ApiException;
+import app.exceptions.EntityNotFoundException;
 import io.javalin.http.Context;
-import io.javalin.http.HttpStatus;
 
 import java.util.HashSet;
 import java.util.List;
@@ -26,23 +27,22 @@ public class CandidateController {
         ctx.json(result);
     }
 
-    public void getById(Context ctx) {
-        Long id = Long.parseLong(ctx.pathParam("id"));
-        candidateDAO.findById(id)
-                .map(CandidateDTO::new)
-                .ifPresentOrElse(
-                        dto -> ctx.json(dto),
-                        () -> ctx.status(HttpStatus.NOT_FOUND).json("Candidate not found")
-                );
+    public void getById(Context ctx) throws EntityNotFoundException {
+        Long id = parseId(ctx);
+        Candidate candidate = candidateDAO.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Candidate with ID " + id + " not found"));
+        ctx.json(new CandidateDTO(candidate));
     }
 
-    public void create(Context ctx) {
+    public void create(Context ctx) throws ApiException {
         CandidateDTO dto = ctx.bodyAsClass(CandidateDTO.class);
+
+        // Validation
         if (dto.getFullName() == null || dto.getEmail() == null) {
-            ctx.status(HttpStatus.BAD_REQUEST).json("Full name and email are required");
-            return;
+            throw new ApiException(400, "Full name and email are required");
         }
 
+        // Build skill set
         Set<Skill> skills = new HashSet<>();
         if (dto.getSkills() != null) {
             for (String skillName : dto.getSkills()) {
@@ -53,17 +53,18 @@ public class CandidateController {
         }
 
         Candidate created = candidateDAO.create(dto.toEntity(skills));
-        ctx.status(HttpStatus.CREATED).json(new CandidateDTO(created));
+        ctx.status(201).json(new CandidateDTO(created));
     }
 
-    public void update(Context ctx) {
-        Long id = Long.parseLong(ctx.pathParam("id"));
+    public void update(Context ctx) throws EntityNotFoundException, ApiException {
+        Long id = parseId(ctx);
         CandidateDTO dto = ctx.bodyAsClass(CandidateDTO.class);
 
-        Candidate existing = candidateDAO.findById(id).orElse(null);
-        if (existing == null) {
-            ctx.status(HttpStatus.NOT_FOUND).json("Candidate not found");
-            return;
+        Candidate existing = candidateDAO.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Candidate with ID " + id + " not found"));
+
+        if (dto.getFullName() == null || dto.getEmail() == null) {
+            throw new ApiException(400, "Full name and email are required");
         }
 
         existing.setFullName(dto.getFullName());
@@ -85,10 +86,19 @@ public class CandidateController {
         ctx.json(new CandidateDTO(updated));
     }
 
-    public void delete(Context ctx) {
-        Long id = Long.parseLong(ctx.pathParam("id"));
-        candidateDAO.delete(id);
-        ctx.status(HttpStatus.NO_CONTENT);
+    public void delete(Context ctx) throws EntityNotFoundException {
+        Long id = parseId(ctx);
+        Candidate existing = candidateDAO.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Candidate with ID " + id + " not found"));
+        candidateDAO.delete(existing.getId());
+        ctx.status(204);
+    }
+
+    private Long parseId(Context ctx) throws ApiException {
+        try {
+            return Long.parseLong(ctx.pathParam("id"));
+        } catch (NumberFormatException e) {
+            throw new ApiException(400, "Invalid ID format");
+        }
     }
 }
-

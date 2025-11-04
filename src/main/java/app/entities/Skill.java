@@ -32,5 +32,6 @@ public class Skill {
     @ManyToMany(mappedBy = "skills", fetch = FetchType.LAZY)
     @Builder.Default
     private Set<Candidate> candidates = new HashSet<>();
+
 }
 

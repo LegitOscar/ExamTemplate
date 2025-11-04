@@ -1,10 +1,11 @@
 package app.controllers;
 
 import app.daos.SkillDAO;
-import app.dto.SkillDTO;
+import app.dtos.SkillDTO;
 import app.entities.Skill;
+import app.exceptions.ApiException;
+import app.exceptions.EntityNotFoundException;
 import io.javalin.http.Context;
-import io.javalin.http.HttpStatus;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -14,40 +15,40 @@ public class SkillController {
     private final SkillDAO skillDAO = new SkillDAO();
 
     public void getAll(Context ctx) {
-        List<SkillDTO> skills = skillDAO.findAll().stream()
+        List<SkillDTO> skills = skillDAO.findAll()
+                .stream()
                 .map(SkillDTO::new)
                 .collect(Collectors.toList());
         ctx.json(skills);
     }
 
-    public void getById(Context ctx) {
-        Long id = Long.parseLong(ctx.pathParam("id"));
-        skillDAO.findById(id)
-                .map(SkillDTO::new)
-                .ifPresentOrElse(
-                        dto -> ctx.json(dto),
-                        () -> ctx.status(HttpStatus.NOT_FOUND).json("Skill not found")
-                );
+    public void getById(Context ctx) throws EntityNotFoundException, ApiException {
+        Long id = parseId(ctx);
+        Skill skill = skillDAO.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Skill with ID " + id + " not found"));
+        ctx.json(new SkillDTO(skill));
     }
 
-    public void create(Context ctx) {
+    public void create(Context ctx) throws ApiException {
         SkillDTO dto = ctx.bodyAsClass(SkillDTO.class);
-        if (dto.getName() == null) {
-            ctx.status(HttpStatus.BAD_REQUEST).json("Skill name is required");
-            return;
+        if (dto.getName() == null || dto.getName().isBlank()) {
+            throw new ApiException(400, "Skill name is required");
         }
-        Skill created = skillDAO.create(dto.toEntity());
-        ctx.status(HttpStatus.CREATED).json(new SkillDTO(created));
+
+        Skill skill = dto.toEntity();
+        Skill created = skillDAO.create(skill);
+        ctx.status(201).json(new SkillDTO(created));
     }
 
-    public void update(Context ctx) {
-        Long id = Long.parseLong(ctx.pathParam("id"));
+    public void update(Context ctx) throws EntityNotFoundException, ApiException {
+        Long id = parseId(ctx);
         SkillDTO dto = ctx.bodyAsClass(SkillDTO.class);
 
-        Skill existing = skillDAO.findById(id).orElse(null);
-        if (existing == null) {
-            ctx.status(HttpStatus.NOT_FOUND).json("Skill not found");
-            return;
+        Skill existing = skillDAO.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Skill with ID " + id + " not found"));
+
+        if (dto.getName() == null || dto.getName().isBlank()) {
+            throw new ApiException(400, "Skill name is required");
         }
 
         existing.setName(dto.getName());
@@ -59,10 +60,19 @@ public class SkillController {
         ctx.json(new SkillDTO(updated));
     }
 
-    public void delete(Context ctx) {
-        Long id = Long.parseLong(ctx.pathParam("id"));
-        skillDAO.delete(id);
-        ctx.status(HttpStatus.NO_CONTENT);
+    public void delete(Context ctx) throws EntityNotFoundException, ApiException {
+        Long id = parseId(ctx);
+        Skill skill = skillDAO.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Skill with ID " + id + " not found"));
+        skillDAO.delete(skill.getId());
+        ctx.status(204);
+    }
+
+    private Long parseId(Context ctx) throws ApiException {
+        try {
+            return Long.parseLong(ctx.pathParam("id"));
+        } catch (NumberFormatException e) {
+            throw new ApiException(400, "Invalid ID format");
+        }
     }
 }
-

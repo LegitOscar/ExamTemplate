@@ -26,10 +26,9 @@ public class Candidate {
     private String email;
 
     private String phone;
-
     private String location;
 
-    @ManyToMany(fetch = FetchType.LAZY, cascade = {
+    @ManyToMany(fetch = FetchType.EAGER, cascade = {
             CascadeType.PERSIST,
             CascadeType.MERGE
     })
@@ -41,15 +40,24 @@ public class Candidate {
     @Builder.Default
     private Set<Skill> skills = new HashSet<>();
 
-    // Utility methods for adding/removing skills
+    // Utility methods
     public void addSkill(Skill skill) {
-        skills.add(skill);
-        skill.getCandidates().add(this);
+        // Add the skill to this candidate
+        this.skills.add(skill);
+
+        // Only update the reverse side if it’s loaded and non-null
+        try {
+            if (skill.getCandidates() != null) {
+                skill.getCandidates().add(this);
+            }
+        } catch (org.hibernate.LazyInitializationException e) {
+            // Ignore this in non-transactional contexts (like Populator)
+        }
     }
+
 
     public void removeSkill(Skill skill) {
         skills.remove(skill);
         skill.getCandidates().remove(this);
     }
 }
-

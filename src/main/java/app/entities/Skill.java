@@ -1,6 +1,5 @@
 package app.entities;
 
-
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -24,14 +23,11 @@ public class Skill {
     private String name;
 
     private String description;
-
-    // Market data from external Skill Stats API (optional)
+    private String category; // optional enum/string for skill type
     private Double marketDemandIndex;
     private Double averageSalary;
 
     @ManyToMany(mappedBy = "skills", fetch = FetchType.LAZY)
     @Builder.Default
     private Set<Candidate> candidates = new HashSet<>();
-
 }
-

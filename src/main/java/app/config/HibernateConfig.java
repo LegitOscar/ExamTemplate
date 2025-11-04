@@ -46,6 +46,8 @@ public class HibernateConfig {
         configuration.addAnnotatedClass(Role.class);
         configuration.addAnnotatedClass(app.entities.Candidate.class);
         configuration.addAnnotatedClass(app.entities.Skill.class);
+
+
     }
 
     private static EntityManagerFactory createEMF(boolean forTest) {
@@ -98,9 +100,11 @@ public class HibernateConfig {
 
     private static Properties setDevProperties(Properties props) {
         String DBName = Utils.getPropertyValue("DB_NAME", "config.properties");
+        String dbUser = Utils.getPropertyValue("DB_USERNAME", "config.properties");
+        String dbPassword = Utils.getPropertyValue("DB_PASSWORD", "config.properties");
         props.put("hibernate.connection.url", "jdbc:postgresql://localhost:5432/" + DBName);
-        props.put("hibernate.connection.username", "postgres");
-        props.put("hibernate.connection.password", "postgres");
+        props.put("hibernate.connection.username", dbUser);
+        props.put("hibernate.connection.password", dbPassword);
         return props;
     }
 

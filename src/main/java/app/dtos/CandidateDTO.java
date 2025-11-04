@@ -19,29 +19,33 @@ public class CandidateDTO {
     private String email;
     private String phone;
     private String location;
-    private Set<String> skills;  // Only send skill names to frontend
 
+    // List of skill names for readability
+    private Set<String> skills;
+
+    // --- Construct from entity ---
     public CandidateDTO(Candidate candidate) {
         this.id = candidate.getId();
         this.fullName = candidate.getFullName();
         this.email = candidate.getEmail();
         this.phone = candidate.getPhone();
         this.location = candidate.getLocation();
-        this.skills = candidate.getSkills()
-                .stream()
-                .map(Skill::getName)
-                .collect(Collectors.toSet());
+
+        if (candidate.getSkills() != null) {
+            this.skills = candidate.getSkills().stream()
+                    .map(Skill::getName)
+                    .collect(Collectors.toSet());
+        }
     }
 
-    public Candidate toEntity(Set<Skill> skillEntities) {
+    // --- Convert DTO to entity (without skill linking, done elsewhere) ---
+    public Candidate toEntity() {
         return Candidate.builder()
-                .id(id)
-                .fullName(fullName)
-                .email(email)
-                .phone(phone)
-                .location(location)
-                .skills(skillEntities)
+                .id(this.id)
+                .fullName(this.fullName)
+                .email(this.email)
+                .phone(this.phone)
+                .location(this.location)
                 .build();
     }
 }
-

@@ -1,6 +1,7 @@
 package app;
 
 import app.config.HibernateConfig;
+import app.config.Populator;
 import app.exceptions.ApiException;
 import app.routes.AuthRoutes;
 import app.routes.CandidateRoutes;
@@ -16,6 +17,7 @@ import jakarta.persistence.EntityManagerFactory;
 public class Main {
 
     public static void main(String[] args) {
+        Populator.populate();
         new Main().startServer(7070);
     }
 
@@ -46,7 +48,7 @@ public class Main {
         });
 
         app.start(port);
-        System.out.println("✅ Server running on http://localhost:" + port);
+        System.out.println(" Server running on http://localhost:" + port);
     }
 
     private void handleApiException(Context ctx, ApiException e) {

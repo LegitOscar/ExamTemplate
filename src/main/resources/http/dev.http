@@ -1,23 +1,29 @@
-### A simple get request to the test endpoint. No need for login
-GET {{url}}/auth/test/
+###  Base URL
+@url = http://localhost:7070/api
 
-### Populate the database with some data - SkAL MULIGVIS RETTES!!!
+###  Test server is running
+GET {{url}}/auth/test
+
+###  Populate the database (only for dev use)
 GET {{url}}/populate/populateDatabase
+Accept: application/json
 
-### Create a new user - this one will only get a USER role by default
-POST {{url}}/auth/register/
+###  Register a new user (default USER role)
+POST {{url}}/auth/register
+Content-Type: application/json
 
 {
-    "username": "user",
-    "password": "test123"
+  "username": "user",
+  "password": "test123"
 }
 
-###
-POST {{url}}/auth/login/
+###  Login and retrieve JWT token
+POST {{url}}/auth/login
+Content-Type: application/json
 
 {
-    "username": "user",
-    "password": "test123"
+  "username": "user",
+  "password": "test123"
 }
 
 > {%
@@ -25,113 +31,103 @@ POST {{url}}/auth/login/
     console.log("JWT Token:", client.global.get("jwt_token"));
 %}
 
-###
-GET {{url}}/protected/user_demo/
+### Test protected USER endpoint
+GET {{url}}/protected/user_demo
 Accept: application/json
 Authorization: Bearer {{jwt_token}}
 
-###
-GET {{url}}/protected/admin_demo/
+### Test protected ADMIN endpoint
+GET {{url}}/protected/admin_demo
 Accept: application/json
 Authorization: Bearer {{jwt_token}}
 
-### Add admin role to user
-POST {{url}}/auth/user/addrole/
-Accept: application/json
-Authorization: Bearer {{jwt_token}}
-
-{
-    "role": "admin"
-}
-Accept: application/json
-Authorization: Bearer {{jwt_token}}
-
-###
-GET {{url}}/hotels
-Accept: application/json
-Authorization: Bearer {{jwt_token}}
-
-###
-GET {{url}}/hotels/2
-
-###
-POST {{url}}/hotels
+### Promote user to admin
+POST {{url}}/auth/user/addrole
 Content-Type: application/json
 Authorization: Bearer {{jwt_token}}
 
 {
-  "hotelName": "Holiday Inn",
-  "hotelAddress": "Stuttgart",
-  "hotelType": "STANDARD"
+  "role": "admin"
 }
 
-###
-PUT {{url}}/hotels/3
-Content-Type: application/json
+### ================================
+###  CANDIDATE API
+### ================================
 
-{
-  "hotelName": "Ritz Carlton",
-  "hotelAddress": "London City",
-  "hotelType": "LUXURY"
-}
-
-###
-DELETE {{url}}/hotels/5
-Authorization: Bearer {{jwt_token}}
-
-// Room API
-###
-GET {{url}}/rooms
-Authorization: Bearer {{jwt_token}}
-
-###
-GET {{url}}/rooms/1
-Authorization: Bearer {{jwt_token}}
-
-###
-POST {{url}}/rooms/hotel/1
-Content-Type: application/json
-Authorization: Bearer {{jwt_token}}
-
-{
-  "roomNumber": 11,
-  "roomPrice": 1150,
-  "roomType": "SINGLE"
-}
-
-### Read all entities
-GET {{url}}/{{entity}}
+### Get all candidates
+GET {{url}}/candidates
 Accept: application/json
 Authorization: Bearer {{jwt_token}}
 
-### Read single entity by ID
-GET {{url}}/{{entity}}/1
+### Get candidate by ID
+GET {{url}}/candidates/1
 Accept: application/json
 Authorization: Bearer {{jwt_token}}
 
-### Create a new entity
-POST {{url}}/{{entity}}
+### Create a candidate
+POST {{url}}/candidates
 Content-Type: application/json
 Authorization: Bearer {{jwt_token}}
 
 {
-  "name": "Example Name",
-  "address": "Example Address",
-  "type": "TYPE1"
+  "fullName": "New Candidate",
+  "email": "new@example.com",
+  "phone": "555-0000",
+  "location": "Copenhagen",
+  "skills": ["Java", "Spring Boot"]
 }
 
-### Update an existing entity
-PUT {{url}}/{{entity}}/2
+### Update a candidate
+PUT {{url}}/candidates/1
 Content-Type: application/json
 Authorization: Bearer {{jwt_token}}
 
 {
-  "name": "Updated Name",
-  "address": "Updated Address",
-  "type": "TYPE2"
+  "fullName": "Updated Candidate",
+  "email": "updated@example.com",
+  "phone": "555-9999",
+  "location": "Aarhus",
+  "skills": ["Docker", "PostgreSQL"]
 }
 
-### Delete an entity
-DELETE {{url}}/{{entity}}/3
+### Delete a candidate
+DELETE {{url}}/candidates/1
 Authorization: Bearer {{jwt_token}}
 
+### ================================
+###  SKILL API
+### ================================
+
+### Get all skills
+GET {{url}}/skills
+Accept: application/json
+Authorization: Bearer {{jwt_token}}
+
+### Get a skill by ID
+GET {{url}}/skills/1
+Accept: application/json
+Authorization: Bearer {{jwt_token}}
+
+### Create a new skill
+POST {{url}}/skills
+Content-Type: application/json
+Authorization: Bearer {{jwt_token}}
+
+{
+  "name": "Kotlin",
+  "description": "Modern JVM language for backend and Android"
+}
+
+### Update a skill
+PUT {{url}}/skills/1
+Content-Type: application/json
+Authorization: Bearer {{jwt_token}}
+
+{
+  "name": "Java (Updated)",
+  "description": "Updated description"
+}
+
+### Delete a skill
+DELETE {{url}}/skills/2
+Authorization: Bearer {{jwt_token}}

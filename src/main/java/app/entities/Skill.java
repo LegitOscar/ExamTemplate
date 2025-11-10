@@ -17,17 +17,37 @@ public class Skill {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "skill_id")
+    private Integer id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "skill_name", nullable = false, unique = true)
     private String name;
 
-    private String description;
-    private String category; // optional enum/string for skill type
-    private Double marketDemandIndex;
-    private Double averageSalary;
+    @Column(nullable = false)
+    private String slug;
+
+    @Enumerated(EnumType.STRING)
+    private SkillCategory category; // optional enum/string for skill type
 
     @ManyToMany(mappedBy = "skills", fetch = FetchType.LAZY)
     @Builder.Default
     private Set<Candidate> candidates = new HashSet<>();
+
+    @Override
+    public boolean equals(Object o){
+        if (this == o) return true;
+        if (!(o instanceof Skill skill)) return false;
+        return name != null && name.equals(skill.name);
+    }
+
+    @Override
+    public int hashCode(){
+        return name != null ? name.hashCode() : 0;
+    }
+
+    public void addCandidate(Candidate candidate){
+        this.candidates.add(candidate);
+        candidate.getSkills().add(this);
+    }
+
 }

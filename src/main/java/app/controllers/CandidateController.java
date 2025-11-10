@@ -1,128 +1,161 @@
 package app.controllers;
 
-import app.daos.CandidateDAO;
-import app.daos.SkillDAO;
-import app.dtos.CandidateDTO;
-import app.entities.Candidate;
-import app.entities.Skill;
-import app.exceptions.ApiException;
-import app.exceptions.EntityNotFoundException;
-import io.javalin.http.Context;
 
+import app.config.HibernateConfig;
+import app.config.Populator;
+import app.daos.impl.CandidateDAO;
+import app.dtos.CandidateDTO;
+import app.dtos.SkillDTO;
+import app.entities.SkillCategory;
+import app.exceptions.Message;
+import app.services.CandidateService;
+import app.services.SkillService;
+import io.javalin.http.Context;
+import io.javalin.validation.ValidationException;
+import jakarta.persistence.EntityManagerFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
-public class CandidateController {
+public class CandidateController implements IController<CandidateDTO, Integer> {
 
-    private final CandidateDAO candidateDAO = new CandidateDAO();
-    private final SkillDAO skillDAO = new SkillDAO();
+    private final CandidateDAO dao;
+    private static final Logger logger = LoggerFactory.getLogger(CandidateController.class);
+    private final SkillService skillService = SkillService.getInstance();
 
-    // --- GET all candidates ---
-    public void getAll(Context ctx) {
-        List<CandidateDTO> result = candidateDAO.findAll()
-                .stream()
-                .map(CandidateDTO::new)
-                .collect(Collectors.toList());
-        ctx.json(result);
+    public CandidateController() {
+        EntityManagerFactory emf = HibernateConfig.getEntityManagerFactory();
+        this.dao = CandidateDAO.getInstance(emf);
     }
 
-    // --- GET candidate by ID ---
-    public void getById(Context ctx) throws EntityNotFoundException {
-        Long id = parseId(ctx);
-        Candidate candidate = candidateDAO.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Candidate with ID " + id + " not found"));
-        ctx.json(new CandidateDTO(candidate));
-    }
+    @Override
+    public void read(Context ctx) {
+        int id = ctx.pathParamAsClass("id", Integer.class)
+                .check(this::validatePrimaryKey, "Invalid ID").get();
 
-    // --- POST create candidate ---
-    public void create(Context ctx) throws ApiException {
-        CandidateDTO dto = ctx.bodyAsClass(CandidateDTO.class);
+        CandidateDTO dto = dao.find(id);
 
-        if (dto.getFullName() == null || dto.getEmail() == null) {
-            throw new ApiException(400, "Full name and email are required");
+        // ✅ Enrich skill data
+        if (dto.getSkills() != null && !dto.getSkills().isEmpty()) {
+            var enriched = skillService.enrichSkills(dto.getSkills().stream().toList());
+            dto.setSkills(new HashSet<>(enriched));
         }
 
-        Candidate candidate = new Candidate();
-        candidate.setFullName(dto.getFullName());
-        candidate.setEmail(dto.getEmail());
-        candidate.setPhone(dto.getPhone());
-        candidate.setLocation(dto.getLocation());
+        ctx.status(200).json(dto);
+    }
 
-        // Link any provided skills
-        if (dto.getSkills() != null) {
-            for (String skillName : dto.getSkills()) {
-                Skill skill = skillDAO.findByName(skillName)
-                        .orElseGet(() -> skillDAO.create(Skill.builder().name(skillName).build()));
-                candidate.addSkill(skill);
+
+
+    @Override
+    public void readAll(Context ctx) {
+        String categoryParam = ctx.queryParam("category");
+
+        List<CandidateDTO> dtos;
+
+        if (categoryParam != null) {
+            try {
+                SkillCategory category = SkillCategory.valueOf(categoryParam.toUpperCase());
+                dtos = dao.findBySkillCategory(category);
+            } catch (IllegalArgumentException e) {
+                ctx.status(400).json(new Message(400, "Invalid category: " + categoryParam));
+                return;
             }
+        } else {
+            dtos = dao.findAll();
         }
 
-        Candidate created = candidateDAO.create(candidate);
-        ctx.status(201).json(new CandidateDTO(created));
+        // ✅ Enrich correctly: Set → List → Enrich → Set
+        dtos.forEach(candidate -> {
+            List<SkillDTO> enriched = SkillService.getInstance().enrichSkills(
+                    candidate.getSkills().stream().toList()
+            );
+            candidate.setSkills(new java.util.HashSet<>(enriched));
+        });
+
+        ctx.status(200).json(dtos);
     }
 
-    // --- PUT update candidate ---
-    public void update(Context ctx) throws EntityNotFoundException, ApiException {
-        Long id = parseId(ctx);
-        CandidateDTO dto = ctx.bodyAsClass(CandidateDTO.class);
 
-        Candidate existing = candidateDAO.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Candidate with ID " + id + " not found"));
 
-        if (dto.getFullName() == null || dto.getEmail() == null) {
-            throw new ApiException(400, "Full name and email are required");
+
+    @Override
+    public void create(Context ctx) {
+        try {
+            CandidateDTO body = validateEntity(ctx);
+            CandidateDTO created = dao.create(body);
+            ctx.status(201).json(created);
+        } catch (ValidationException e) {
+            logger.warn("Validation failed: {}", e.getMessage());
+            ctx.status(400).json(new Message(400, e.getMessage()));
+        } catch (Exception e) {
+            logger.error("Unexpected error in create()", e);
+            ctx.status(500).json(new Message(500, "Internal server error"));
         }
-
-        existing.setFullName(dto.getFullName());
-        existing.setEmail(dto.getEmail());
-        existing.setPhone(dto.getPhone());
-        existing.setLocation(dto.getLocation());
-
-        // Clear and reassign skills
-        existing.getSkills().clear();
-        if (dto.getSkills() != null) {
-            for (String skillName : dto.getSkills()) {
-                Skill skill = skillDAO.findByName(skillName)
-                        .orElseGet(() -> skillDAO.create(Skill.builder().name(skillName).build()));
-                existing.addSkill(skill);
-            }
-        }
-
-        Candidate updated = candidateDAO.update(existing);
-        ctx.json(new CandidateDTO(updated));
     }
 
-    // --- DELETE candidate ---
-    public void delete(Context ctx) throws EntityNotFoundException {
-        Long id = parseId(ctx);
-        Candidate existing = candidateDAO.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Candidate with ID " + id + " not found"));
-        candidateDAO.delete(existing.getId());
+    @Override
+    public void update(Context ctx) {
+        int id = ctx.pathParamAsClass("id", Integer.class)
+                .check(this::validatePrimaryKey, "Invalid ID").get();
+
+        CandidateDTO updated = dao.update(id, validateEntity(ctx));
+        ctx.status(200).json(updated);
+    }
+
+    @Override
+    public void delete(Context ctx) {
+        int id = ctx.pathParamAsClass("id", Integer.class)
+                .check(this::validatePrimaryKey, "Invalid ID").get();
+
+        dao.delete(id);
         ctx.status(204);
     }
 
-    // --- Helper to parse ID safely ---
-    private Long parseId(Context ctx) throws ApiException {
-        try {
-            return Long.parseLong(ctx.pathParam("id"));
-        } catch (NumberFormatException e) {
-            throw new ApiException(400, "Invalid ID format");
+    @Override
+    public boolean validatePrimaryKey(Integer id) {
+        return dao.validatePrimaryKey(id);
+    }
+
+    @Override
+    public CandidateDTO validateEntity(Context ctx) {
+        return ctx.bodyValidator(CandidateDTO.class)
+                .check(p -> p.getName() != null && !p.getName().isEmpty(), "Name must be set")
+                .check(p -> p.getEmail() != null && !p.getEmail().isEmpty(), "Email must be set")
+                .check(p -> p.getPhone() > 0, "Phone must be positive")
+                .get();
+    }
+
+    public void populate(Context ctx) {
+        Populator.populate();
+        ctx.status(200).json(Map.of("message", "Database populated successfully"));
+    }
+
+
+
+    public void addSkill(Context ctx) {
+        int candidateId = ctx.pathParamAsClass("candidateId", Integer.class)
+                .check(this::validatePrimaryKey, "Invalid candidate ID").get();
+
+        int skillId = ctx.pathParamAsClass("skillId", Integer.class)
+                .check(id -> id > 0, "Invalid skill ID").get();
+
+        CandidateDTO updated = dao.addSkillToCandidate(candidateId, skillId);
+        ctx.status(200).json(updated);
+    }
+
+    public void getTopByPopularity(Context ctx) {
+        CandidateDTO dto = CandidateService.getInstance(dao).getTopByPopularity();
+        if (dto == null) {
+            ctx.status(404).json(new Message(404, "No candidates found"));
+        } else {
+            ctx.status(200).json(dto);
         }
     }
 
-    // --- PUT /candidates/{candidateId}/skills/{skillId} → link skill to candidate ---
-    public void linkSkill(Context ctx) throws EntityNotFoundException {
-        Long candidateId = Long.parseLong(ctx.pathParam("candidateId"));
-        Long skillId = Long.parseLong(ctx.pathParam("skillId"));
 
-        Candidate candidate = candidateDAO.findById(candidateId)
-                .orElseThrow(() -> new EntityNotFoundException("Candidate not found"));
-        Skill skill = skillDAO.findById(skillId)
-                .orElseThrow(() -> new EntityNotFoundException("Skill not found"));
-
-        candidate.addSkill(skill);
-        candidateDAO.update(candidate);
-
-        ctx.status(200).json(new CandidateDTO(candidate));
-    }
 }
+

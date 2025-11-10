@@ -4,6 +4,7 @@ import app.exceptions.ApiException; // ✅ Correct import
 import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.javalin.http.Context;
 
@@ -53,11 +54,20 @@ public class Utils {
      */
     public ObjectMapper getObjectMapper() {
         ObjectMapper objectMapper = new ObjectMapper();
+
+        // Ignore unknown fields from external API
         objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+        // Support Java time (OffsetDateTime etc.)
         objectMapper.registerModule(new JavaTimeModule());
-        objectMapper.writer(new DefaultPrettyPrinter());
+        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+        // Enable pretty JSON output
+        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+
         return objectMapper;
     }
+
 
     /**
      * Convert a message to JSON for consistent API responses.

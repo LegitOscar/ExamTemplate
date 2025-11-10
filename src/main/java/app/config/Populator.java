@@ -1,88 +1,70 @@
 package app.config;
 
-import app.daos.CandidateDAO;
-import app.daos.SkillDAO;
-import app.entities.Candidate;
-import app.entities.Skill;
+import app.daos.impl.CandidateDAO;
+import app.daos.impl.SkillDAO;
+import app.dtos.CandidateDTO;
+import app.dtos.SkillDTO;
+import app.entities.SkillCategory;
+
+import java.util.Set;
 
 public class Populator {
 
     public static void populate() {
-        CandidateDAO candidateDAO = new CandidateDAO();
-        SkillDAO skillDAO = new SkillDAO();
 
-        // If already populated, skip
+        var emf = HibernateConfig.getEntityManagerFactory();
+        CandidateDAO candidateDAO = CandidateDAO.getInstance(emf);
+        SkillDAO skillDAO = SkillDAO.getInstance(emf);
+
         if (!candidateDAO.findAll().isEmpty()) {
-            System.out.println("✅ Database already contains data, skipping population...");
+            System.out.println("Database already contains data. Skipping populate..");
             return;
         }
+        System.out.println("Populating database..");
 
-        System.out.println("🚀 Populating database with sample data...");
+        // --- Create skills via DTOs ---
+        SkillDTO javaDto = skillDAO.create(
+                SkillDTO.builder().name("Java").category(SkillCategory.PROG_LANG).build()
+        );
+        SkillDTO springDto = skillDAO.create(
+                SkillDTO.builder().name("Spring Boot").category(SkillCategory.FRAMEWORK).build()
+        );
+        SkillDTO pgDto = skillDAO.create(
+                SkillDTO.builder().name("PostgreSQL").category(SkillCategory.DB).build()
+        );
+        SkillDTO dockerDto = skillDAO.create(
+                SkillDTO.builder().name("Docker").category(SkillCategory.DEVOPS).build()
+        );
 
-        // --- Create sample skills ---
-        skillDAO.create(Skill.builder()
-                .name("Java")
-                .description("General-purpose backend programming language")
-                .build());
-
-        skillDAO.create(Skill.builder()
-                .name("Spring Boot")
-                .description("Java framework for microservices and REST APIs")
-                .build());
-
-        skillDAO.create(Skill.builder()
-                .name("PostgreSQL")
-                .description("Open-source relational database")
-                .build());
-
-        skillDAO.create(Skill.builder()
-                .name("Docker")
-                .description("Containerization and DevOps tool")
-                .build());
-
-        // --- Re-fetch managed Skill entities from DB (so they’re attached) ---
-        Skill java = skillDAO.findByName("Java").orElseThrow();
-        Skill springBoot = skillDAO.findByName("Spring Boot").orElseThrow();
-        Skill postgresql = skillDAO.findByName("PostgreSQL").orElseThrow();
-        Skill docker = skillDAO.findByName("Docker").orElseThrow();
-
-        // --- Create sample candidates ---
-        Candidate alice = Candidate.builder()
-                .fullName("Alice Johnson")
+        // --- Build candidates as DTOs and attach skills by DTO (ids) ---
+        CandidateDTO alice = CandidateDTO.builder()
+                .name("Alice Johnson")
                 .email("alice@example.com")
-                .phone("555-1234")
-                .location("Copenhagen")
+                .phone(5551234)
+                .education("Computer Science")
+                .skills(Set.of(javaDto, springDto))
                 .build();
 
-        Candidate bob = Candidate.builder()
-                .fullName("Bob Andersen")
+        CandidateDTO bob = CandidateDTO.builder()
+                .name("Bob Andersen")
                 .email("bob@example.com")
-                .phone("555-5678")
-                .location("Aarhus")
+                .phone(5555678)
+                .education("Software Engineering")
+                .skills(Set.of(pgDto, dockerDto))
                 .build();
 
-        Candidate charlie = Candidate.builder()
-                .fullName("Charlie Hansen")
+        CandidateDTO charlie = CandidateDTO.builder()
+                .name("Charlie Hansen")
                 .email("charlie@example.com")
-                .phone("555-9012")
-                .location("Odense")
+                .phone(5559012)
+                .education("IT Management")
+                .skills(Set.of(javaDto, pgDto))
                 .build();
 
-        // --- Link skills ---
-        alice.addSkill(java);
-        alice.addSkill(springBoot);
-
-        bob.addSkill(postgresql);
-        bob.addSkill(docker);
-
-        charlie.addSkill(java);
-        charlie.addSkill(postgresql);
-
-        // --- Save candidates ---
+        // --- Persist via DTO-based DAO ---
         candidateDAO.create(alice);
         candidateDAO.create(bob);
         candidateDAO.create(charlie);
 
-        System.out.println("✅ Database populated successfully!");
     }
 }

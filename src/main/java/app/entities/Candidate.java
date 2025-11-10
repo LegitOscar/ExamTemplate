@@ -12,52 +12,53 @@ import java.util.Set;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "candidates")
+@Table(name = "candidate")
 public class Candidate {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "candidate_id", nullable = false, unique = true)
+    private Integer id;
 
-    @Column(nullable = false)
-    private String fullName;
+    @Column(name = "candidate_name", nullable = false)
+    private String name;
 
     @Column(nullable = false, unique = true)
     private String email;
 
-    private String phone;
-    private String location;
+    @Column(name = "phone")
+    private int phone;
 
-    @ManyToMany(fetch = FetchType.EAGER, cascade = {
-            CascadeType.PERSIST,
-            CascadeType.MERGE
-    })
+    @Column(name = "education")
+    private String education;
+
+    @ManyToMany // Vælg cascade.type/MappedBy
     @JoinTable(
             name = "candidate_skills",
             joinColumns = @JoinColumn(name = "candidate_id"),
-            inverseJoinColumns = @JoinColumn(name = "skill_id")
-    )
+            inverseJoinColumns = @JoinColumn(name = "skill_id"))
+
     @Builder.Default
     private Set<Skill> skills = new HashSet<>();
 
     // Utility methods
     public void addSkill(Skill skill) {
-        // Add the skill to this candidate
-        this.skills.add(skill);
-
-        // Only update the reverse side if it’s loaded and non-null
-        try {
-            if (skill.getCandidates() != null) {
-                skill.getCandidates().add(this);
-            }
-        } catch (org.hibernate.LazyInitializationException e) {
-            // Ignore this in non-transactional contexts (like Populator)
+        if (skill != null){
+            this.skills.add(skill);
+            skill.getCandidates().add(this);
         }
     }
 
-
-    public void removeSkill(Skill skill) {
-        skills.remove(skill);
-        skill.getCandidates().remove(this);
+    @Override
+    public boolean equals(Object o){
+        if (this == o) return true;
+        if (!(o instanceof Candidate that)) return false;
+        return email != null && email.equals(that.email);
     }
+
+    @Override
+    public int hashCode(){
+        return email != null ?  email.hashCode() : 0;
+    }
+
 }

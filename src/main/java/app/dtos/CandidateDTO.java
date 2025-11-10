@@ -4,6 +4,7 @@ import app.entities.Candidate;
 import app.entities.Skill;
 import lombok.*;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -14,38 +15,61 @@ import java.util.stream.Collectors;
 @Builder
 public class CandidateDTO {
 
-    private Long id;
-    private String fullName;
+    private Integer id;
+    private String name;
     private String email;
-    private String phone;
-    private String location;
-
-    // List of skill names for readability
-    private Set<String> skills;
+    private int phone;
+    private String education;
+    private Set<SkillDTO> skills = new HashSet<>();
 
     // --- Construct from entity ---
-    public CandidateDTO(Candidate candidate) {
-        this.id = candidate.getId();
-        this.fullName = candidate.getFullName();
-        this.email = candidate.getEmail();
-        this.phone = candidate.getPhone();
-        this.location = candidate.getLocation();
+    public CandidateDTO(Candidate entity) {
+        this.id = entity.getId();
+        this.name = entity.getName();
+        this.email = entity.getEmail();
+        this.phone = entity.getPhone();
+        this.education = entity.getEducation();
 
-        if (candidate.getSkills() != null) {
-            this.skills = candidate.getSkills().stream()
-                    .map(Skill::getName)
+        if (entity.getSkills() != null) {
+            this.skills = entity.getSkills().stream()
+                    .map(SkillDTO::new)
                     .collect(Collectors.toSet());
         }
     }
 
-    // --- Convert DTO to entity (without skill linking, done elsewhere) ---
     public Candidate toEntity() {
-        return Candidate.builder()
+        Candidate c = Candidate.builder()
                 .id(this.id)
-                .fullName(this.fullName)
+                .name(this.name)
                 .email(this.email)
                 .phone(this.phone)
-                .location(this.location)
+                .education(this.education)
                 .build();
+
+        if (this.skills != null) {
+            for (SkillDTO s : this.skills) {
+                Skill skillEntity = s.toEntity();
+                c.addSkill(skillEntity);
+            }
+        }
+        return c;
     }
+
+
+    public static java.util.List<CandidateDTO> toDTOList(java.util.List<Candidate> entities){
+        return entities.stream().map(CandidateDTO::new).collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    public boolean equals(Object o){
+        if (this == o) return true;
+        if (!(o instanceof CandidateDTO dto)) return false;
+        return id != null && id.equals(dto.id);
+    }
+
+    @Override
+    public int hashCode(){
+        return id != null ? id.hashCode() : 0;
+    }
+
 }

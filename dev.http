@@ -1,0 +1,109 @@
+### Base URL (root /api)
+@url = http://localhost:7070/api
+
+###
+### SECURITY & AUTH
+###
+
+### Test server health
+GET {{url}}/auth/healthcheck
+
+### Test public endpoint
+GET {{url}}/auth/test
+
+
+### Register new user (default role = USER)
+POST {{url}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "user",
+  "password": "test123"
+}
+
+### Login and retrieve JWT token
+POST {{url}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "user",
+  "password": "test123"
+}
+
+> {%
+    client.global.set("jwt_token", response.body.token);
+    console.log("JWT Token:", client.global.get("jwt_token"));
+%}
+
+### USER protected example
+GET {{url}}/protected/user_demo
+Authorization: Bearer {{jwt_token}}
+
+### ADMIN protected example (should fail initially)
+GET {{url}}/protected/admin_demo
+Authorization: Bearer {{jwt_token}}
+
+### Promote user to ADMIN
+POST {{url}}/auth/user/addrole
+Content-Type: application/json
+Authorization: Bearer {{jwt_token}}
+
+{
+  "role": "ADMIN"
+}
+
+### Login and retrieve JWT token
+POST {{url}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "user",
+  "password": "test123"
+}
+
+> {%
+    client.global.set("jwt_token", response.body.token);
+    console.log("JWT Token:", client.global.get("jwt_token"));
+%}
+
+### Try ADMIN endpoint again (should now succeed)
+GET {{url}}/protected/admin_demo
+Authorization: Bearer {{jwt_token}}
+
+
+###
+### CANDIDATES
+###
+
+### Populate database (DEV use only)
+GET {{url}}/candidates/populate
+Authorization: Bearer {{jwt_token}}
+
+### Get all candidates
+GET {{url}}/candidates
+Authorization: Bearer {{jwt_token}}
+
+### Get candidate by ID
+GET {{url}}/candidates/1
+Authorization: Bearer {{jwt_token}}
+
+### Filter candidates by category (example: DB, DEVOPS, FRAMEWORK, PROG_LANG)
+GET {{url}}/candidates?category=DB
+Authorization: Bearer {{jwt_token}}
+
+### Top candidate by popularity
+GET {{url}}/candidates/top/popularity
+Authorization: Bearer {{jwt_token}}
+
+
+###
+### SKILLS
+###
+
+### Get all skills
+GET {{url}}/skills
+Authorization: Bearer {{jwt_token}}
+
+### Get skill by ID
+GET {{url}}/skills/1
+Authorization: Bearer {{jwt_token}}
